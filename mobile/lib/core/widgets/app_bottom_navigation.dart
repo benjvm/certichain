@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_icons.dart';
+import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_sizes.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
@@ -24,63 +25,85 @@ class AppBottomNavigation extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (index, destination) in const [
-              (AppIcons.home, 'Inicio'),
-              (AppIcons.certificate, 'Certificados'),
-              (AppIcons.profile, 'Perfil'),
-            ].indexed)
-              Expanded(
-                flex:
-                    index == 1 && MediaQuery.textScalerOf(context).scale(1) > 1
-                    ? 2
-                    : 1,
-                child: Semantics(
-                  button: true,
-                  selected: index == selectedIndex,
-                  child: InkWell(
-                    onTap: () => onSelected(index),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSizes.bottomNavigation,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.md,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              destination.$1,
-                              size: AppSizes.icon,
-                              color: index == selectedIndex
-                                  ? AppColors.brandPrimary
-                                  : AppColors.textSecondary,
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              destination.$2,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.navigation.copyWith(
-                                color: index == selectedIndex
-                                    ? AppColors.brandPrimaryDark
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSizes.contentWidth),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (index, destination) in const [
+                  (AppIcons.home, Icons.home_rounded, 'Inicio'),
+                  (
+                    AppIcons.certificate,
+                    Icons.account_balance_wallet_rounded,
+                    'Certificados',
                   ),
-                ),
-              ),
-          ],
+                  (AppIcons.profile, Icons.person_rounded, 'Perfil'),
+                ].indexed)
+                  Expanded(
+                    flex:
+                        index == 1 &&
+                            MediaQuery.textScalerOf(context).scale(1) > 1
+                        ? 2
+                        : 1,
+                    child: _tab(context, index, destination),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     ),
   );
+
+  Widget _tab(
+    BuildContext context,
+    int index,
+    (IconData, IconData, String) item,
+  ) {
+    final active = index == selectedIndex;
+    final color = active ? AppColors.brandPrimary : AppColors.textSecondary;
+    return Semantics(
+      selected: active,
+      button: true,
+      child: InkWell(
+        onTap: () => onSelected(index),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSizes.bottomNavigation,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: AppMotion.duration(context),
+                curve: Curves.easeOutCubic,
+                height: 3,
+                width: active ? 38 : 0,
+                decoration: const BoxDecoration(
+                  color: AppColors.brandPrimary,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Icon(active ? item.$2 : item.$1, size: 24, color: color),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                item.$3,
+                textAlign: TextAlign.center,
+                style: AppTypography.navigation.copyWith(
+                  color: color,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -22,9 +23,10 @@ class RegistrationRoleSelector extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text('¿Cuál es tu rol?', style: AppTypography.bodyMedium),
+      const Text('¿Cuál es tu rol?', style: AppTypography.cardTitle),
       const SizedBox(height: AppSpacing.sm),
       _option(
+        context,
         RegistrationAccountType.student,
         'Estudiante',
         Icons.school_outlined,
@@ -33,6 +35,7 @@ class RegistrationRoleSelector extends StatelessWidget {
       ),
       const SizedBox(height: AppSpacing.sm),
       _option(
+        context,
         RegistrationAccountType.institution,
         'Institución',
         Icons.account_balance_outlined,
@@ -50,6 +53,7 @@ class RegistrationRoleSelector extends StatelessWidget {
   );
 
   Widget _option(
+    BuildContext context,
     RegistrationAccountType type,
     String label,
     IconData icon,
@@ -62,26 +66,36 @@ class RegistrationRoleSelector extends StatelessWidget {
       checked: selected,
       inMutuallyExclusiveGroup: true,
       child: Material(
-        color: background,
+        animationDuration: AppMotion.duration(context),
+        color: selected ? background : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          side: BorderSide(color: selected ? accent : AppColors.border),
+          side: BorderSide(
+            width: selected ? 1.8 : 1,
+            color: selected ? accent : AppColors.fieldBorder,
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () => onChanged(type),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: ExcludeSemantics(
               child: Row(
                 children: [
-                  Icon(icon, color: accent),
+                  Icon(
+                    icon,
+                    color: selected ? accent : AppColors.textSecondary,
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(child: Text(label, style: AppTypography.bodyMedium)),
                   const SizedBox(width: AppSpacing.sm),
                   Icon(
                     selected
-                        ? Icons.check_circle_outline
+                        ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked,
                     color: selected ? accent : AppColors.textSecondary,
                   ),

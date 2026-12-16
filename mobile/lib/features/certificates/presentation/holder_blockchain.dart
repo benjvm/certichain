@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_typography.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../verification/domain/verification_repository.dart';
 import '../../verification/presentation/blockchain_evidence_panel.dart';
 import '../../verification/presentation/public_query_cooldown.dart';
@@ -109,15 +111,16 @@ class _HolderBlockchainState extends State<HolderBlockchain> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      TextButton(
+      TextButton.icon(
+        icon: const Icon(Icons.hub_outlined),
         onPressed: _busy || widget.cooldown.waitSeconds > 0 ? null : _read,
-        child: Text(
+        label: Text(
           _busy ? 'Consultando evidencia…' : 'Consultar evidencia blockchain',
         ),
       ),
       if (widget.cooldown.waitSeconds > 0)
         Text('Espera ${widget.cooldown.waitSeconds} segundos.'),
-      if (_error != null) Text(_error!),
+      if (_error != null) Notice(_error!, tone: NoticeTone.error),
       if (_result case final result?) ...[
         Text(
           'Registro CertiChain: ${switch (result.status) {
@@ -127,6 +130,7 @@ class _HolderBlockchainState extends State<HolderBlockchain> {
             VerificationStatus.issuerUnavailable => 'emisor sin aprobación vigente',
             VerificationStatus.notFound => 'no encontrado',
           }}.',
+          style: AppTypography.cardTitle,
         ),
         if (result.record case final record?)
           Text(
@@ -136,7 +140,11 @@ class _HolderBlockchainState extends State<HolderBlockchain> {
       if (_result?.blockchain case final evidence?)
         BlockchainEvidencePanel(evidence: evidence, previous: _previous),
       if (_result?.revocation case final revocation?) ...[
-        if (_previous) const Text('Revocación: consulta anterior.'),
+        if (_previous)
+          const Notice(
+            'Revocación: consulta anterior.',
+            tone: NoticeTone.warning,
+          ),
         PublicRevocationPanel(revocation: revocation, previous: _previous),
       ],
       if (_result?.status == VerificationStatus.notFound)

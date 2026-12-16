@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/read_state.dart';
 import '../domain/certificate_document_repository.dart';
 
 class DocumentAction extends StatefulWidget {
@@ -115,16 +117,19 @@ class _DocumentActionState extends State<DocumentAction>
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (_available == null && _message == null)
-        const Text('Comprobando acceso al PDF…'),
+        const ReadLoading(label: 'Comprobando acceso al PDF…'),
       if (_available == false)
-        const Text('Este certificado no tiene un PDF disponible o accesible.'),
+        const Notice(
+          'Este certificado no tiene un PDF disponible o accesible.',
+        ),
       if (_available == true)
         AppButton(
           label: 'Descargar PDF',
+          icon: Icons.file_download_outlined,
           onPressed: _download,
           isLoading: _busy,
         ),
-      if (_message != null) Semantics(liveRegion: true, child: Text(_message!)),
+      if (_message != null) Notice(_message!),
       if (!_busy && (_available != true || _message != null))
         TextButton(
           onPressed: _check,

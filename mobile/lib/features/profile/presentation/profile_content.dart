@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/widgets/app_button.dart';
-
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_icons.dart';
-import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/certichain_logo.dart';
 import '../../../core/widgets/read_state.dart';
 import '../domain/profile_repository.dart';
 
@@ -42,59 +41,70 @@ class ProfileContent extends StatelessWidget {
           onRetry: onRetry,
         );
       }
-      final identity = Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (!greeting) ...[_avatar(), const SizedBox(width: AppSpacing.lg)],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  greeting ? 'Hola, ${profile.fullName}' : profile.fullName,
-                  style: greeting
-                      ? AppTypography.greeting
-                      : Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  switch (profile.role) {
-                    'holder' => 'Estudiante',
-                    'institution_admin' => 'Administrador institucional',
-                    'platform_admin' => 'Administrador de plataforma',
-                    _ => 'Cuenta autenticada',
-                  },
-                  style: AppTypography.label.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w400,
+      final role = Text(switch (profile.role) {
+        'holder' => 'Estudiante',
+        'institution_admin' => 'Administrador institucional',
+        'platform_admin' => 'Administrador de plataforma',
+        _ => 'Cuenta autenticada',
+      }, style: AppTypography.caption);
+      if (greeting) {
+        return Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Hola, ${profile.fullName}',
+                      style: AppTypography.greeting,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.xs),
+                  role,
+                ],
+              ),
             ),
-          ),
-          if (greeting) ...[const SizedBox(width: AppSpacing.md), _avatar()],
-        ],
-      );
-      if (greeting) return identity;
+            const SizedBox(width: AppSpacing.md),
+            _avatar(),
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+          Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Seal(size: 108, color: AppColors.brandPrimary),
+                _avatar(),
+              ],
             ),
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: identity,
           ),
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            header: true,
+            child: Text(
+              profile.fullName,
+              textAlign: TextAlign.center,
+              style: AppTypography.greeting,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Center(child: role),
           const SizedBox(height: AppSpacing.section),
           if (profile.role == 'holder') ...[
+            const Text('ID de titular', style: AppTypography.sectionTitle),
+            const SizedBox(height: 8),
             const Text(
               'Comparte voluntariamente tu ID con la institución que vaya a emitir tu certificado. No es tu correo electrónico ni concede acceso a tu cuenta.',
             ),
+            const SizedBox(height: AppSpacing.lg),
             AppButton(
+              icon: AppIcons.copy,
               label: 'Copiar mi ID de titular',
-              style: AppButtonStyle.outline,
               onPressed: () async {
                 try {
                   await Clipboard.setData(ClipboardData(text: profile.id));
@@ -114,47 +124,40 @@ class ProfileContent extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.section),
           ],
+          const Text('Mi cuenta', style: AppTypography.sectionTitle),
+          const SizedBox(height: AppSpacing.sm),
           for (final option in const [
             (AppIcons.profile, 'Información personal', 'Edición no disponible'),
             (AppIcons.security, 'Seguridad', 'No disponible'),
             (AppIcons.notification, 'Notificaciones', 'No disponible'),
             (AppIcons.settings, 'Configuración', 'No disponible'),
           ]) ...[
+            const Divider(),
             Semantics(
               enabled: false,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Row(
-                    children: [
-                      Icon(
-                        option.$1,
-                        color: AppColors.brandPrimary,
-                        size: AppSizes.icon,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Row(
+                  children: [
+                    Icon(option.$1, size: 22, color: AppColors.textSecondary),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        children: [
+                          Text(option.$2, style: AppTypography.bodyMedium),
+                          Text(option.$3, style: AppTypography.caption),
+                        ],
                       ),
-                      const SizedBox(width: AppSpacing.lg),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(option.$2),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              option.$3,
-                              style: AppTypography.caption.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
           ],
+          const SizedBox(height: AppSpacing.lg),
         ],
       );
     },
@@ -166,12 +169,12 @@ class ProfileContent extends StatelessWidget {
       width: greeting ? AppSizes.avatar : AppSizes.profileAvatar,
       height: greeting ? AppSizes.avatar : AppSizes.profileAvatar,
       decoration: const BoxDecoration(
-        color: AppColors.brandPrimaryLight,
+        color: AppColors.brandPrimaryDark,
         shape: BoxShape.circle,
       ),
       child: const Icon(
         AppIcons.profile,
-        color: AppColors.brandPrimary,
+        color: AppColors.mint,
         size: AppSizes.iconLarge,
       ),
     ),

@@ -7,18 +7,18 @@ import 'package:mobile/app/app.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/features/auth/domain/auth_repository.dart';
-import 'package:mobile/features/certificates/domain/certificate_repository.dart';
 import 'package:mobile/features/certificates/domain/certificate_document_repository.dart';
+import 'package:mobile/features/certificates/domain/certificate_repository.dart';
 import 'package:mobile/features/certificates/presentation/certificate_detail_screen.dart';
 import 'package:mobile/features/institutions/domain/institution_repository.dart';
 import 'package:mobile/features/institutions/presentation/institution_workspace.dart';
 import 'package:mobile/features/issuance/domain/issuance_repository.dart';
 import 'package:mobile/features/issuance/presentation/issuance_screen.dart';
 
+import 'certificate_detail_test.dart' show capture;
 import 'fake_auth_repository.dart';
 import 'fake_wallet_repositories.dart';
 import 'issuance_fakes.dart';
-import 'certificate_detail_test.dart' show capture;
 
 void main() {
   late FakeInstitutions institutions;
@@ -32,6 +32,9 @@ void main() {
       inter.addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'));
     }
     await inter.load();
+    await (FontLoader(
+      'Lora',
+    )..addFont(rootBundle.load('assets/fonts/Lora.ttf'))).load();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
@@ -157,7 +160,7 @@ void main() {
       expect(find.text('Espacio institucional'), findsOneWidget);
       await tap(tester, 'Espacio institucional');
       expect(find.byType(InstitutionWorkspace), findsOneWidget);
-      expect(find.text('issuer · Verificada'), findsOneWidget);
+      expect(find.text('Emisor · Verificada'), findsOneWidget);
       auth.emit(
         AuthSession(
           userId: actorId,

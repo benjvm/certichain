@@ -1,11 +1,11 @@
 {
-    "name": "mobile",
-    "short_name": "mobile",
+    "name": "CertiChain",
+    "short_name": "CertiChain",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#063D36",
+    "theme_color": "#063D36",
+    "description": "Certificados digitales, verificables y seguros.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

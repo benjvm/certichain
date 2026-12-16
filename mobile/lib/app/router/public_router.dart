@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../features/verification/domain/verification_repository.dart';
-import '../../features/verification/domain/hash_comparison.dart';
+import '../../core/widgets/startup_panel.dart';
 import '../../features/verification/domain/blockchain_verification.dart';
+import '../../features/verification/domain/hash_comparison.dart';
 import '../../features/verification/domain/verification_link.dart';
-import '../../features/verification/presentation/qr_scanner_panel.dart';
+import '../../features/verification/domain/verification_repository.dart';
 import '../../features/verification/presentation/public_query_cooldown.dart';
+import '../../features/verification/presentation/qr_scanner_panel.dart';
 import '../../features/verification/presentation/verification_screen.dart';
 
 class PublicLocation {
@@ -124,34 +125,22 @@ class PublicRouter extends RouterDelegate<PublicLocation>
   );
   Widget _public(BuildContext context) {
     if (_location.invalid) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Verificar certificado')),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('El enlace no contiene un código válido.'),
-              TextButton(
-                onPressed: showVerification,
-                child: const Text('Introducir código'),
-              ),
-            ],
+      return StartupPanel(
+        title: 'Verificar certificado',
+        message: 'El enlace no contiene un código válido.',
+        actions: [
+          TextButton(
+            onPressed: showVerification,
+            child: const Text('Introducir código'),
           ),
-        ),
+        ],
       );
     }
     final repo = repository();
     if (repo == null) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('La comprobación no está configurada.'),
-              TextButton(onPressed: home, child: const Text('Volver')),
-            ],
-          ),
-        ),
+      return StartupPanel(
+        message: 'La comprobación no está configurada.',
+        actions: [TextButton(onPressed: home, child: const Text('Volver'))],
       );
     }
     return VerificationScreen(

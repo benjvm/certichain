@@ -3,17 +3,17 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/app.dart';
 import 'package:mobile/app/theme/app_theme.dart';
 import 'package:mobile/features/auth/domain/auth_repository.dart';
-import 'package:mobile/features/verification/domain/verification_repository.dart';
 import 'package:mobile/features/verification/domain/verification_link.dart';
+import 'package:mobile/features/verification/domain/verification_repository.dart';
+import 'package:mobile/features/verification/presentation/credential_share.dart';
 import 'package:mobile/features/verification/presentation/verification_controller.dart';
 import 'package:mobile/features/verification/presentation/verification_screen.dart';
-import 'package:mobile/features/verification/presentation/credential_share.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_wallet_repositories.dart';
@@ -73,6 +73,9 @@ void main() {
     loader.addFont(rootBundle.load('assets/fonts/Inter-SemiBold.ttf'));
     loader.addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf'));
     await loader.load();
+    await (FontLoader(
+      'Lora',
+    )..addFont(rootBundle.load('assets/fonts/Lora.ttf'))).load();
   });
   test('single-flight, edit invalidates previous result, B cannot be replaced by A, disposal', () async {
     final repo = ControlledVerification();

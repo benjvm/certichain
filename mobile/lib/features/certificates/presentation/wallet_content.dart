@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/app_icons.dart';
-import '../../../app/theme/app_sizes.dart';
+import '../../../app/theme/app_radius.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../core/widgets/certichain_logo.dart';
 import '../../../core/widgets/read_state.dart';
 import '../domain/certificate_repository.dart';
 import 'certificate_card.dart';
@@ -62,46 +62,41 @@ class WalletContent extends StatelessWidget {
           if (recent) ...[
             Material(
               color: AppColors.brandPrimaryLight,
+              clipBehavior: Clip.antiAlias,
               borderRadius: BorderRadius.circular(AppRadius.lg),
               child: InkWell(
                 onTap: onOpenWallet,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 18,
+                    horizontal: 20,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  AppIcons.certificate,
-                                  color: AppColors.brandPrimary,
-                                  size: AppSizes.iconLarge,
-                                ),
-                                const SizedBox(width: AppSpacing.xl),
-                                Text(
-                                  '${wallet.total}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineLarge
-                                      ?.copyWith(color: AppColors.brandPrimary),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
                             Text(
-                              'Certificados en tu wallet',
-                              style: AppTypography.label.copyWith(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w400,
+                              '${wallet.total}',
+                              style: AppTypography.h2.copyWith(
+                                fontSize: 38,
+                                height: 1.13,
+                                color: AppColors.brandPrimaryDark,
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Certificados en tu wallet',
+                              style: AppTypography.bodyMedium,
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      if (MediaQuery.textScalerOf(context).scale(1) < 1.5)
+                        const Seal(size: 68, color: AppColors.brandPrimary),
+                      const SizedBox(width: 8),
                       const Icon(
                         AppIcons.forward,
                         color: AppColors.brandPrimary,
@@ -111,12 +106,11 @@ class WalletContent extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.section),
-            ?homeActions,
+            const SizedBox(height: AppSpacing.lg),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.sm,
+              spacing: 8,
               children: [
                 const Text(
                   'Certificados recientes',
@@ -128,39 +122,23 @@ class WalletContent extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.sm),
           ] else ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Semantics(
-                selected: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.brandPrimary,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    'Todos',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.surface,
-                    ),
-                  ),
-                ),
-              ),
+            Semantics(
+              selected: true,
+              header: true,
+              child: const Text('Todos', style: AppTypography.sectionTitle),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: 4),
             Text(
-              '${wallet.total} certificados · ordenados por fecha de emisión',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              wallet.total == 1
+                  ? '1 certificado · por fecha de emisión'
+                  : '${wallet.total} certificados · ordenados por fecha de emisión',
+              style: AppTypography.caption,
             ),
             if (wallet.total > wallet.certificates.length)
               const Text('Se muestran los 50 más recientes.'),
-            const SizedBox(height: AppSpacing.xxl),
+            const SizedBox(height: AppSpacing.lg),
           ],
           if (wallet.certificates.isEmpty)
             const ReadEmpty(
@@ -168,16 +146,32 @@ class WalletContent extends StatelessWidget {
               message: 'Cuando una institución te emita un certificado, aparecerá aquí.',
             )
           else
-            ...wallet.certificates
-                .take(recent ? 3 : CertificateRepository.walletLimit)
-                .map(
-                  (certificate) => CertificateCard(
-                    certificate: certificate,
-                    now: now,
-                    onOpen: () => onOpenCertificate(certificate.id),
-                  ),
-                ),
-          const SizedBox(height: AppSpacing.md),
+            LayoutBuilder(
+              builder: (context, box) {
+                final split =
+                    box.maxWidth >= 620 &&
+                    MediaQuery.textScalerOf(context).scale(1) <= 1.1 &&
+                    !recent;
+                return Wrap(
+                  spacing: AppSpacing.lg,
+                  children: [
+                    for (final certificate in wallet.certificates.take(
+                      recent ? 3 : CertificateRepository.walletLimit,
+                    ))
+                      SizedBox(
+                        width: split
+                            ? (box.maxWidth - AppSpacing.lg) / 2
+                            : box.maxWidth,
+                        child: CertificateCard(
+                          certificate: certificate,
+                          now: now,
+                          onOpen: () => onOpenCertificate(certificate.id),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           Text(
             'El estado indica vigencia y revocación. No acredita verificación en blockchain.',
             style: AppTypography.caption.copyWith(
@@ -187,11 +181,15 @@ class WalletContent extends StatelessWidget {
           if (!recent) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'PDF y QR: no disponibles todavía.',
+              'Consulta la disponibilidad del PDF y el QR en el detalle.',
               style: AppTypography.caption.copyWith(
                 color: AppColors.textSecondary,
               ),
             ),
+          ],
+          if (homeActions != null) ...[
+            const SizedBox(height: AppSpacing.xxl),
+            homeActions!,
           ],
         ],
       );

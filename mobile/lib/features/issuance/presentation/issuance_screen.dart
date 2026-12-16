@@ -3,11 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_icons.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../app/theme/app_sizes.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/certichain_logo.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../institutions/domain/institution_repository.dart';
+import '../../institutions/presentation/membership_label.dart';
 import '../domain/issuance_repository.dart';
 import 'issuance_controller.dart';
 
@@ -187,6 +194,11 @@ class _IssuanceScreenState extends State<IssuanceScreen>
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: AppColors.warningText,
+        ),
         title: const Text('Iniciar una emisión nueva'),
         content: const Text(
           'Una clave nueva puede crear un duplicado si la operación anterior se completó. Revisa primero Certificados emitidos y, ante conflicto o intento fallido, consulta con administración. Esta acción abandona el recibo anterior y no cancela el backend.',
@@ -253,70 +265,83 @@ class _IssuanceScreenState extends State<IssuanceScreen>
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppSizes.contentWidth,
-              ),
+              constraints: const BoxConstraints(maxWidth: AppSizes.formWidth),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.xxl),
+                padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_controller.certificateId case final id?) ...[
-                      const Icon(Icons.check_circle_outline, size: 48),
-                      const Text(
-                        'Certificado emitido',
-                        textAlign: TextAlign.center,
+                      const SizedBox(height: 32),
+                      const Reveal(
+                        child: Center(
+                          child: Seal(size: 102, color: AppColors.brandPrimary),
+                        ),
                       ),
-                      SelectableText(id),
+                      const SizedBox(height: 24),
+                      Semantics(
+                        header: true,
+                        liveRegion: true,
+                        child: Text(
+                          'Certificado emitido',
+                          style: AppTypography.h1,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       const Text(
                         'El certificado ya está disponible en la wallet de su titular.',
+                        textAlign: TextAlign.center,
                       ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'ID del certificado',
+                        style: AppTypography.label,
+                      ),
+                      const SizedBox(height: 6),
+                      SelectableText(id),
+                      const SizedBox(height: 32),
                       AppButton(
                         label: 'Ir a Certificados emitidos',
+                        icon: Icons.arrow_forward_rounded,
                         onPressed: () => Navigator.pop(context, true),
                       ),
                     ] else ...[
                       Text(
                         _membership?.name ?? widget.institution.name,
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: AppTypography.credential,
                       ),
                       Text(
                         _membership == null
                             ? 'Membresía no disponible'
-                            : '${_membership!.role.name} · ${_membership!.statusLabel}',
+                            : _membership!.displayLabel,
+                        style: AppTypography.caption,
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       if (_checking)
                         const Text('Comprobando membresía actual…'),
                       if (!allowed && !_checking)
-                        Text(
+                        Notice(
                           _localError ?? _membership?.blockReason ?? 'Ya no perteneces a esta institución. No puedes emitir.',
+                          tone: NoticeTone.error,
                         ),
                       if (_controller.pending != null && !locked) ...[
-                        const Text(
+                        const Notice(
                           'Hay un intento pendiente de esta cuenta e institución. Introduce exactamente sus datos y selecciona otra vez el PDF original. Solo se reutilizará su clave si la huella coincide. El recibo se conserva 7 días; después revisa el listado antes de emitir para evitar duplicados.',
+                          tone: NoticeTone.warning,
                         ),
                         SelectableText('Clave: ${_controller.pending!.key}'),
                       ],
                       if (allowed) ...[
-                        Wrap(
-                          spacing: AppSpacing.md,
-                          runSpacing: AppSpacing.sm,
-                          children: [
-                            for (final (index, label) in [
-                              (0, 'Datos'),
-                              (1, 'Documento'),
-                              (2, 'Confirmar'),
-                            ])
-                              Semantics(
-                                selected: _step == index,
-                                child: Chip(
-                                  label: Text('${index + 1} · $label'),
-                                ),
-                              ),
+                        StepProgress(
+                          current: _step,
+                          labels: const [
+                            '1 · Datos',
+                            '2 · Documento',
+                            '3 · Confirmar',
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.lg),
+                        const SizedBox(height: AppSpacing.xxl),
                         if (_step == 0)
                           Form(
                             key: _form,
@@ -328,14 +353,25 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                                   controller: _holder,
                                   decoration: const InputDecoration(
                                     labelText: 'ID del titular',
+                                    prefixIcon: Icon(
+                                      AppIcons.profile,
+                                      size: 20,
+                                    ),
                                     errorMaxLines: 4,
                                     helperText: 'UUID compartido voluntariamente por el estudiante desde Mi perfil.',
-                                    helperMaxLines: 4,
+                                    helperMaxLines: 10,
                                   ),
                                   validator: (value) =>
                                       isUuid((value ?? '').trim()) ? null : 'Introduce un ID de titular UUID válido.',
                                 ),
-                                TextButton(
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerLeft,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.content_paste_rounded,
+                                    size: 19,
+                                  ),
                                   onPressed: () async {
                                     try {
                                       final value = await Clipboard.getData(
@@ -352,7 +388,7 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                                       }
                                     }
                                   },
-                                  child: const Text('Pegar ID del titular'),
+                                  label: const Text('Pegar ID del titular'),
                                 ),
                                 TextFormField(
                                   key: const Key('issuance-title'),
@@ -371,8 +407,9 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                                   maxLines: 3,
                                   decoration: const InputDecoration(
                                     labelText: 'Descripción (opcional)',
+                                    alignLabelWithHint: true,
                                     helperText: 'Hasta 4000 caracteres, sin saltos de línea ni controles.',
-                                    helperMaxLines: 3,
+                                    helperMaxLines: 8,
                                   ),
                                   validator: IssuanceData.descriptionError,
                                 ),
@@ -382,9 +419,13 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                                       ? 'Sin fecha de expiración'
                                       : 'Expiración (00:00 UTC): ${_expires!.toIso8601String().substring(0, 10)}',
                                 ),
-                                TextButton(
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerLeft,
+                                  ),
+                                  icon: const Icon(AppIcons.calendar, size: 19),
                                   onPressed: _date,
-                                  child: const Text(
+                                  label: const Text(
                                     'Elegir expiración (opcional)',
                                   ),
                                 ),
@@ -398,12 +439,37 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                             ),
                           ),
                         if (_step == 1) ...[
+                          const SizedBox(height: 16),
+                          const Center(
+                            child: CircleAvatar(
+                              radius: 38,
+                              backgroundColor: AppColors.brandPrimaryLight,
+                              child: Icon(
+                                Icons.picture_as_pdf_outlined,
+                                size: 36,
+                                color: AppColors.brandPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Documento original',
+                            style: AppTypography.sectionTitle,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
                           const Text(
                             'Un PDF .pdf, máximo 8 MiB. El servidor valida el contenido real y la compatibilidad del documento.',
+                            style: AppTypography.caption,
+                            textAlign: TextAlign.center,
                           ),
+                          const SizedBox(height: 16),
                           if (_pdf != null)
-                            Text('${_pdf!.name}\n${_pdf!.bytes.length} bytes'),
+                            Notice(
+                              '${_pdf!.name}\n${_pdf!.bytes.length} bytes',
+                            ),
                           AppButton(
+                            icon: Icons.upload_file_rounded,
                             label: _pdf == null
                                 ? 'Seleccionar PDF'
                                 : 'Reemplazar PDF',
@@ -413,7 +479,11 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                           ),
                         ],
                         if (_step == 2) ...[
-                          const Text('Revisa antes de emitir'),
+                          const Text(
+                            'Revisa antes de emitir',
+                            style: AppTypography.sectionTitle,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
                           _summary('Institución', _membership!.name),
                           _summary('ID del titular', _data!.holderId),
                           _summary('Título', _data!.title),
@@ -429,15 +499,13 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                             'PDF',
                             '${_pdf!.name} · ${_pdf!.bytes.length} bytes',
                           ),
+                          const SizedBox(height: 16),
                           if (_controller.busy)
-                            const Text(
+                            const Notice(
                               'Esperando la confirmación del servidor. No cierres la pantalla. La petición no comunica un porcentaje de progreso.',
                             ),
                           if (_controller.failure case final failure?)
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(failure.message),
-                            ),
+                            Notice(failure.message, tone: NoticeTone.error),
                           if (_controller.retryAt != null &&
                               !_controller.canRetry &&
                               _controller.failure?.recoverable == true)
@@ -445,6 +513,7 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                               'Podrás reintentar en ${_controller.retryAt!.difference(_controller.now).inSeconds.clamp(0, 86400)} segundos.',
                             ),
                           AppButton(
+                            icon: locked ? AppIcons.refresh : AppIcons.award,
                             label: locked && !_controller.busy
                                 ? 'Reintentar'
                                 : 'Emitir certificado',
@@ -458,8 +527,14 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                             isLoading: _controller.busy,
                           ),
                         ],
-                        if (_step < 2)
-                          AppButton(label: 'Siguiente', onPressed: _next),
+                        if (_step < 2) ...[
+                          const SizedBox(height: AppSpacing.lg),
+                          AppButton(
+                            label: 'Siguiente',
+                            icon: Icons.arrow_forward_rounded,
+                            onPressed: _next,
+                          ),
+                        ],
                         if (_step > 0 && !locked)
                           TextButton(
                             onPressed: () => setState(() => _step--),
@@ -467,7 +542,7 @@ class _IssuanceScreenState extends State<IssuanceScreen>
                           ),
                       ],
                       if (_localError != null && allowed)
-                        Semantics(liveRegion: true, child: Text(_localError!)),
+                        Notice(_localError!, tone: NoticeTone.error),
                       if ((_controller.pending != null || locked) &&
                           !_controller.busy)
                         TextButton(
@@ -497,7 +572,10 @@ class _IssuanceScreenState extends State<IssuanceScreen>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        const Divider(),
+        const SizedBox(height: AppSpacing.sm),
+        Text(label, style: AppTypography.caption),
+        const SizedBox(height: 4),
         SelectableText(value),
       ],
     ),

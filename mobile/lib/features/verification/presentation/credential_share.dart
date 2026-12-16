@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:qr/qr.dart';
 
 import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/read_state.dart';
 import '../domain/verification_link.dart';
 import '../domain/verification_repository.dart';
 
@@ -87,6 +90,7 @@ class _CredentialShareState extends State<CredentialShare> {
       children: [
         AppButton(
           label: 'Mostrar QR y enlace',
+          icon: Icons.qr_code_rounded,
           onPressed: _read,
           style: AppButtonStyle.outline,
         ),
@@ -97,14 +101,17 @@ class _CredentialShareState extends State<CredentialShare> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Text('Obteniendo código para compartir…'),
+                  child: ReadLoading(
+                    label: 'Obteniendo código para compartir…',
+                  ),
                 );
               }
               if (snapshot.hasError) {
                 return Column(
                   children: [
-                    const Text(
+                    const Notice(
                       'No pudimos obtener el código. Reintenta con una sesión vigente.',
+                      tone: NoticeTone.error,
                     ),
                     TextButton(
                       onPressed: _read,
@@ -126,14 +133,23 @@ class _CredentialShareState extends State<CredentialShare> {
                   const SizedBox(height: AppSpacing.lg),
                   Center(child: VerificationQr(url: url)),
                   const SizedBox(height: AppSpacing.md),
-                  const Text('Código del certificado'),
+                  const Text(
+                    'Código del certificado',
+                    style: AppTypography.label,
+                  ),
+                  const SizedBox(height: 4),
                   SelectableText(code),
                   const SizedBox(height: AppSpacing.md),
-                  const Text('Enlace de verificación'),
+                  const Text(
+                    'Enlace de verificación',
+                    style: AppTypography.label,
+                  ),
+                  const SizedBox(height: 4),
                   SelectableText(url),
                   const SizedBox(height: AppSpacing.lg),
                   AppButton(
                     label: 'Copiar enlace',
+                    icon: Icons.link_rounded,
                     onPressed: () async {
                       final generation = _generation;
                       try {
@@ -155,7 +171,7 @@ class _CredentialShareState extends State<CredentialShare> {
                     },
                   ),
                   if (_copied)
-                    Semantics(liveRegion: true, child: Text('Enlace copiado')),
+                    const Notice('Enlace copiado', tone: NoticeTone.success),
                   TextButton(
                     onPressed: _clear,
                     child: const Text('Ocultar QR y enlace'),

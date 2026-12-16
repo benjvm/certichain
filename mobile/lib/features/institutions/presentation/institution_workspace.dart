@@ -1,27 +1,31 @@
-import '../../revocation/domain/revocation_repository.dart';
-import '../../revocation/presentation/revocation_panel.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/router/app_router.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_icons.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/router/app_router.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/read_state.dart';
-import '../../certificates/domain/certificate_repository.dart';
 import '../../certificates/domain/certificate_document_repository.dart';
+import '../../certificates/domain/certificate_repository.dart';
 import '../../certificates/presentation/certificate_card.dart';
-import '../../certificates/presentation/status_badge.dart';
 import '../../certificates/presentation/document_action.dart';
-import '../../issuance/domain/issuance_repository.dart';
-import '../../issuance/presentation/issuance_screen.dart';
-import '../domain/institution_repository.dart';
-import '../../issuance/domain/anchoring_repository.dart';
-import '../../issuance/presentation/anchoring_panel.dart';
 import '../../certificates/presentation/opening_action.dart';
+import '../../certificates/presentation/status_badge.dart';
+import '../../issuance/domain/anchoring_repository.dart';
+import '../../issuance/domain/issuance_repository.dart';
+import '../../issuance/presentation/anchoring_panel.dart';
+import '../../issuance/presentation/issuance_screen.dart';
+import '../../revocation/domain/revocation_repository.dart';
+import '../../revocation/presentation/revocation_panel.dart';
+import '../domain/institution_repository.dart';
+import 'membership_label.dart';
 
 class InstitutionWorkspace extends StatefulWidget {
   const InstitutionWorkspace({
@@ -178,7 +182,7 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSizes.contentWidth),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
+            padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
             child: FutureBuilder<List<InstitutionMembership>>(
               future: _members,
               builder: (context, snapshot) {
@@ -207,12 +211,18 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const Text(
+                      'ESPACIO INSTITUCIONAL',
+                      style: AppTypography.eyebrow,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
                     DropdownButtonFormField<String>(
                       key: ValueKey(('institution-selector', _active)),
                       initialValue: _active,
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Institución activa',
+                        prefixIcon: Icon(AppIcons.issuer, size: 22),
                       ),
                       items: members
                           .map(
@@ -240,12 +250,23 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                       },
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    Text(selected.name),
-                    Text('${selected.role.name} · ${selected.statusLabel}'),
-                    if (!selected.canIssue) Text(selected.blockReason),
+                    Semantics(
+                      header: true,
+                      child: Text(selected.name, style: AppTypography.greeting),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      selected.displayLabel,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.institutionAccent,
+                      ),
+                    ),
+                    if (!selected.canIssue)
+                      Notice(selected.blockReason, tone: NoticeTone.warning),
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       label: 'Emitir certificado',
+                      icon: AppIcons.add,
                       onPressed: selected.canIssue
                           ? () => _issue(selected)
                           : null,
@@ -278,11 +299,23 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              const Divider(),
+                              const SizedBox(height: AppSpacing.xl),
+                              const Text(
+                                'Emisiones',
+                                style: AppTypography.sectionTitle,
+                              ),
+                              const SizedBox(height: 4),
                               Text(
                                 'Últimos ${wallet.certificates.length} de ${wallet.total} · Límite 50',
+                                style: AppTypography.caption,
                               ),
+                              const SizedBox(height: AppSpacing.lg),
                               for (final c in wallet.certificates)
                                 Card(
+                                  margin: const EdgeInsets.only(
+                                    bottom: AppSpacing.lg,
+                                  ),
                                   child: Padding(
                                     padding: const EdgeInsets.all(
                                       AppSpacing.lg,
@@ -291,33 +324,60 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        Text(
-                                          c.title,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleSmall,
+                                        Wrap(
+                                          alignment: WrapAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 12,
+                                          runSpacing: 8,
+                                          children: [
+                                            StatusBadge(
+                                              validity: _validity(c),
+                                              compact: true,
+                                            ),
+                                            Text(
+                                              'Referencia: ${c.id.substring(0, 8)}',
+                                              style: AppTypography.caption,
+                                            ),
+                                          ],
                                         ),
-                                        Text(
-                                          'Emitido: ${certificateDate(c.issuedAt)}',
-                                        ),
-                                        Text(
-                                          'Referencia: ${c.id.substring(0, 8)}',
-                                        ),
-                                        Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: StatusBadge(
-                                            validity: _validity(c),
+                                        const SizedBox(height: 14),
+                                        Semantics(
+                                          header: true,
+                                          child: Text(
+                                            c.title,
+                                            style: AppTypography.credential
+                                                .copyWith(fontSize: 21),
                                           ),
                                         ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'Emitido: ${certificateDate(c.issuedAt)}',
+                                          style: AppTypography.caption,
+                                        ),
+                                        const SizedBox(height: 12),
                                         if (widget.revocations != null &&
                                             widget.revocationKeys != null &&
                                             selected.canRevoke)
                                           if (_revocationId != c.id)
-                                            TextButton(
+                                            TextButton.icon(
+                                              style: TextButton.styleFrom(
+                                                alignment: Alignment.centerLeft,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 10,
+                                                    ),
+                                                foregroundColor:
+                                                    AppColors.errorText,
+                                              ),
+                                              icon: const Icon(
+                                                AppIcons.revoked,
+                                                size: 20,
+                                              ),
                                               onPressed: () => setState(
                                                 () => _revocationId = c.id,
                                               ),
-                                              child: const Text(
+                                              label: const Text(
                                                 'Revocación / consultar estado',
                                               ),
                                             )
@@ -353,11 +413,22 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                                             widget.anchorStore != null &&
                                             selected.canIssue)
                                           if (_anchorId != c.id)
-                                            TextButton(
+                                            TextButton.icon(
+                                              style: TextButton.styleFrom(
+                                                alignment: Alignment.centerLeft,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 10,
+                                                    ),
+                                              ),
+                                              icon: const Icon(
+                                                Icons.hub_outlined,
+                                                size: 20,
+                                              ),
                                               onPressed: () => setState(
                                                 () => _anchorId = c.id,
                                               ),
-                                              child: Text(
+                                              label: Text(
                                                 _validity(c) ==
                                                         CertificateValidity
                                                             .valid
@@ -390,11 +461,22 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                                         if (widget.openings != null &&
                                             selected.canIssue &&
                                             _openingId != c.id)
-                                          TextButton(
+                                          TextButton.icon(
+                                            style: TextButton.styleFrom(
+                                              alignment: Alignment.centerLeft,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 10,
+                                                  ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.key_rounded,
+                                              size: 20,
+                                            ),
                                             onPressed: () => setState(
                                               () => _openingId = c.id,
                                             ),
-                                            child: const Text(
+                                            label: const Text(
                                               'Consultar apertura privada',
                                             ),
                                           ),
@@ -421,11 +503,22 @@ class _InstitutionWorkspaceState extends State<InstitutionWorkspace>
                                         if (widget.documents != null &&
                                             selected.canIssue &&
                                             _documentId != c.id)
-                                          TextButton(
+                                          TextButton.icon(
+                                            style: TextButton.styleFrom(
+                                              alignment: Alignment.centerLeft,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 10,
+                                                  ),
+                                            ),
+                                            icon: const Icon(
+                                              AppIcons.document,
+                                              size: 20,
+                                            ),
                                             onPressed: () => setState(
                                               () => _documentId = c.id,
                                             ),
-                                            child: const Text('Consultar PDF'),
+                                            label: const Text('Consultar PDF'),
                                           ),
                                         if (widget.documents != null &&
                                             selected.canIssue &&

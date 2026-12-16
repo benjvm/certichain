@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../issuance/domain/anchoring_repository.dart';
 import '../../verification/domain/blockchain_verification.dart';
 
@@ -134,21 +136,29 @@ class _OpeningActionState extends State<OpeningAction> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
+      const SizedBox(height: 16),
+      const Divider(),
+      const SectionHeading(
         'Apertura privada',
-        style: TextStyle(fontWeight: FontWeight.w600),
+        icon: Icons.lock_outline_rounded,
       ),
       const Text(
         'La apertura revela el hash del documento y un salt privado. Al compartirla, otra persona puede comprobar su PDF contra el compromiso. Copiar o exportar requiere tu acción. Las copias realizadas fuera de la app quedan bajo tu control y no se borran al salir.',
+        style: AppTypography.caption,
       ),
+      const SizedBox(height: 16),
       AppButton(
         label: 'Obtener apertura',
+        icon: Icons.key_rounded,
         isLoading: _busy,
         onPressed: _busy ? null : _obtain,
         style: AppButtonStyle.outline,
       ),
       if (_opening != null) ...[
-        const Text('Apertura obtenida. No se incorpora al QR ni al enlace.'),
+        const Notice(
+          'Apertura obtenida. No se incorpora al QR ni al enlace.',
+          tone: NoticeTone.success,
+        ),
         TextButton(
           onPressed: _busy ? null : () => _share(false),
           child: const Text('Copiar apertura'),
@@ -159,7 +169,7 @@ class _OpeningActionState extends State<OpeningAction> {
         ),
         TextButton(onPressed: _reset, child: const Text('Descartar apertura')),
       ],
-      if (_message != null) Semantics(liveRegion: true, child: Text(_message!)),
+      if (_message != null) Notice(_message!),
     ],
   );
 }

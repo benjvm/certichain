@@ -10,17 +10,17 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/read_state.dart';
+import '../../issuance/domain/anchoring_repository.dart';
+import '../../verification/domain/verification_link.dart';
+import '../../verification/domain/verification_repository.dart';
+import '../../verification/presentation/credential_share.dart';
+import '../../verification/presentation/public_query_cooldown.dart';
+import '../domain/certificate_document_repository.dart';
 import '../domain/certificate_repository.dart';
 import 'certificate_card.dart';
-import 'status_badge.dart';
-import '../domain/certificate_document_repository.dart';
 import 'document_action.dart';
-import '../../verification/domain/verification_repository.dart';
-import '../../verification/domain/verification_link.dart';
-import '../../verification/presentation/credential_share.dart';
-import '../../issuance/domain/anchoring_repository.dart';
-import '../../verification/presentation/public_query_cooldown.dart';
 import 'holder_blockchain.dart';
 import 'opening_action.dart';
 
@@ -180,6 +180,21 @@ class _CertificateDetailScreenState extends State<CertificateDetailScreen>
   Widget _content(BuildContext context, Certificate certificate) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      CredentialFace(certificate: certificate, now: DateTime.now()),
+      const SizedBox(height: AppSpacing.md),
+      if (certificate.status == CertificateStatus.revoked) ...[
+        Notice(
+          certificate.revokedAt == null
+              ? 'Fecha de revocación SQL no registrada.'
+              : 'Revocado en CertiChain (SQL, UTC): ${certificate.revokedAt!.toUtc().toIso8601String()}',
+          tone: NoticeTone.error,
+        ),
+      ],
+      Text(
+        'El estado indica vigencia y revocación. No acredita verificación en blockchain.',
+        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: AppSpacing.xxl),
       if (widget.documents == null)
         const CertificatePreview()
       else
@@ -190,52 +205,7 @@ class _CertificateDetailScreenState extends State<CertificateDetailScreen>
           repository: widget.documents!,
           onSessionExpired: widget.onSessionExpired ?? () {},
         ),
-      const SizedBox(height: AppSpacing.xxl),
-      Text(
-        certificate.title,
-        style: Theme.of(context).textTheme.headlineSmall
-            ?.copyWith(color: AppColors.inkBlue),
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      Text(
-        certificate.institutionName ?? 'Institución no disponible',
-        style: AppTypography.label.copyWith(
-          color: AppColors.textSecondary,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: StatusBadge(validity: certificate.validityAt(DateTime.now())),
-      ),
       const SizedBox(height: AppSpacing.md),
-      if (certificate.status == CertificateStatus.revoked) ...[
-        _date(
-          AppIcons.revoked,
-          certificate.revokedAt == null
-              ? 'Fecha de revocación SQL no registrada.'
-              : 'Revocado en CertiChain (SQL, UTC): ${certificate.revokedAt!.toUtc().toIso8601String()}',
-        ),
-        const SizedBox(height: AppSpacing.sm),
-      ],
-      _date(
-        AppIcons.calendar,
-        'Emitido: ${certificateDate(certificate.issuedAt)}',
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      _date(
-        AppIcons.time,
-        certificate.expiresAt == null
-            ? 'Sin fecha de expiración'
-            : 'Expira: ${certificateDate(certificate.expiresAt!)}',
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      Text(
-        'El estado indica vigencia y revocación. No acredita verificación en blockchain.',
-        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-      ),
-      const SizedBox(height: AppSpacing.xxl),
       if (widget.credentials != null && widget.sessionChanges != null)
         CredentialShare(
           repository: widget.credentials!,
@@ -258,30 +228,48 @@ class _CertificateDetailScreenState extends State<CertificateDetailScreen>
       ],
       const SizedBox(height: AppSpacing.xxl),
       DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: AppColors.muted,
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          children: [
-            for (final section in CertificateDetailSection.values)
-              Semantics(
-                selected: _section == section,
-                child: TextButton(
-                  onPressed: () => setState(() => _section = section),
-                  style: TextButton.styleFrom(
-                    foregroundColor: _section == section
-                        ? AppColors.brandPrimaryDark
-                        : AppColors.textSecondary,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final stacked =
+                box.maxWidth < 275 * MediaQuery.textScalerOf(context).scale(1);
+            return Wrap(
+              children: [
+                for (final section in CertificateDetailSection.values)
+                  SizedBox(
+                    width: stacked
+                        ? box.maxWidth
+                        : box.maxWidth / CertificateDetailSection.values.length,
+                    child: Semantics(
+                      selected: _section == section,
+                      child: TextButton(
+                        onPressed: () => setState(() => _section = section),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 10,
+                          ),
+                          backgroundColor: _section == section
+                              ? AppColors.brandPrimary
+                              : Colors.transparent,
+                          foregroundColor: _section == section
+                              ? AppColors.surface
+                              : AppColors.textSecondary,
+                        ),
+                        child: Text(switch (section) {
+                          CertificateDetailSection.details => 'Detalles',
+                          CertificateDetailSection.blockchain => 'Blockchain',
+                          CertificateDetailSection.history => 'Historial',
+                        }, textAlign: TextAlign.center),
+                      ),
+                    ),
                   ),
-                  child: Text(switch (section) {
-                    CertificateDetailSection.details => 'Detalles',
-                    CertificateDetailSection.blockchain => 'Blockchain',
-                    CertificateDetailSection.history => 'Historial',
-                  }),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ),
       const SizedBox(height: AppSpacing.lg),
@@ -340,66 +328,28 @@ class _CertificateDetailScreenState extends State<CertificateDetailScreen>
       },
     ],
   );
-
-  Widget _date(IconData icon, String text) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, size: AppSizes.iconSmall, color: AppColors.textSecondary),
-      const SizedBox(width: AppSpacing.sm),
-      Expanded(
-        child: Text(
-          text,
-          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-        ),
-      ),
-    ],
-  );
 }
 
 /// The design slot is preserved without pretending to render the private PDF.
 class CertificatePreview extends StatelessWidget {
   const CertificatePreview({super.key});
   @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: AppSizes.previewWidth,
-        minHeight: AppSizes.previewHeight,
-      ),
-      child: Card(
-        color: AppColors.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xs),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                AppIcons.document,
-                color: AppColors.brandPrimary,
-                size: AppSizes.iconLarge,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'Vista previa no disponible',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'El PDF todavía no está disponible.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => const Row(
+    children: [
+      Icon(AppIcons.document, color: AppColors.textSecondary),
+      SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Vista previa no disponible', style: AppTypography.label),
+            Text(
+              'El PDF todavía no está disponible.',
+              style: AppTypography.caption,
+            ),
+          ],
         ),
       ),
-    ),
+    ],
   );
 }

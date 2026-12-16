@@ -30,34 +30,34 @@ class StatusBadge extends StatelessWidget {
       CertificateValidity.expired => (
         'Expirado',
         AppIcons.time,
-        AppColors.textSecondary,
-        AppColors.background,
+        AppColors.warningText,
+        AppColors.warningLight,
       ),
     };
     return Semantics(
       label: 'Vigencia: $label',
       child: ExcludeSemantics(
         child: Container(
-          padding: compact
-              ? EdgeInsets.zero
-              : const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 9 : 12,
+            vertical: compact ? 5 : 7,
+          ),
           decoration: BoxDecoration(
-            color: compact ? null : background,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+            color: background,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: AppSizes.iconSmall, color: color),
               const SizedBox(width: AppSpacing.xs),
-              Text(
-                label,
-                style: AppTypography.caption.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTypography.caption.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

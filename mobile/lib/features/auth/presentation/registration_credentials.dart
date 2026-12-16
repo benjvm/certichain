@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/router/app_router.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_motion.dart';
 import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/feedback.dart';
 import '../domain/auth_repository.dart';
 import 'auth_form_validators.dart';
 import 'auth_messages.dart';
@@ -102,19 +106,37 @@ class _RegistrationCredentialsState extends State<RegistrationCredentials> {
           child: GestureDetector(
             onTap: () => FocusScope.of(context).unfocus(),
             behavior: HitTestBehavior.translucent,
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
+            child: AuthLayout(
               child: _pending
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const AuthBrand(),
                         const SizedBox(height: AppSpacing.section),
-                        const Text('Revisa tu correo'),
+                        const Reveal(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Icon(
+                              Icons.mark_email_read_outlined,
+                              size: 50,
+                              color: AppColors.brandPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        Semantics(
+                          header: true,
+                          liveRegion: true,
+                          child: Text(
+                            'Revisa tu correo',
+                            style: AppTypography.h1,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
                         const Text(
                           'Solicitud recibida. Si es necesario confirmar la cuenta, recibirás las instrucciones por correo antes de iniciar sesión.',
                         ),
+                        const SizedBox(height: AppSpacing.lg),
                         // Do not repeat the complete address on a success screen.
                         Text(
                           'Correo: ${widget.email.substring(0, 1)}•••@${widget.email.split('@').last}',
@@ -138,13 +160,15 @@ class _RegistrationCredentialsState extends State<RegistrationCredentials> {
                           children: [
                             const AuthBrand(),
                             const SizedBox(height: AppSpacing.section),
-                            Text(
-                              'Protege tu cuenta',
-                              style: Theme.of(context).textTheme.headlineMedium,
+                            Text('Protege tu cuenta', style: AppTypography.h1),
+                            const SizedBox(height: AppSpacing.lg),
+                            const StepProgress(
+                              labels: ['1 · Datos', '2 · Contraseña'],
+                              current: 1,
                             ),
-                            const Text('Paso 2 de 2 · Contraseña'),
+                            const SizedBox(height: AppSpacing.sm),
                             if (widget.institutionPreference)
-                              const Text(
+                              const Notice(
                                 'El onboarding y la aprobación institucional se completarán en una fase futura. Esta cuenta no concede permisos institucionales.',
                               ),
                             const SizedBox(height: AppSpacing.section),
@@ -211,9 +235,10 @@ class _RegistrationCredentialsState extends State<RegistrationCredentials> {
                             ),
                             const SizedBox(height: AppSpacing.section),
                             if (_error case final error?)
-                              Semantics(liveRegion: true, child: Text(error)),
+                              Notice(error, tone: NoticeTone.error),
                             AppButton(
                               label: 'Crear cuenta',
+                              icon: Icons.lock_outline_rounded,
                               isLoading: _loading,
                               onPressed: _submit,
                             ),

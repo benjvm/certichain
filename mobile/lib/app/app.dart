@@ -1,25 +1,25 @@
-import '../features/revocation/domain/revocation_repository.dart';
-
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/widgets/startup_panel.dart';
+import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import '../features/certificates/domain/certificate_document_repository.dart';
+import '../features/certificates/domain/certificate_repository.dart';
+import '../features/institutions/domain/institution_repository.dart';
+import '../features/issuance/domain/anchoring_repository.dart';
+import '../features/issuance/domain/issuance_repository.dart';
+import '../features/profile/domain/profile_repository.dart';
+import '../features/revocation/domain/revocation_repository.dart';
+import '../features/verification/domain/blockchain_verification.dart';
+import '../features/verification/domain/hash_comparison.dart';
+import '../features/verification/domain/verification_link.dart';
+import '../features/verification/domain/verification_repository.dart';
+import '../features/verification/presentation/qr_scanner_panel.dart';
+import 'authenticated_area.dart';
 import 'router/app_router.dart';
 import 'router/public_router.dart';
 import 'theme/app_theme.dart';
-import '../features/auth/domain/auth_repository.dart';
-import '../features/auth/presentation/auth_controller.dart';
-import '../features/profile/domain/profile_repository.dart';
-import '../features/certificates/domain/certificate_repository.dart';
-import 'authenticated_area.dart';
-import '../features/institutions/domain/institution_repository.dart';
-import '../features/issuance/domain/issuance_repository.dart';
-import '../features/certificates/domain/certificate_document_repository.dart';
-import '../features/verification/domain/verification_repository.dart';
-import '../features/verification/domain/verification_link.dart';
-import '../features/verification/domain/hash_comparison.dart';
-import '../features/verification/presentation/qr_scanner_panel.dart';
-import '../features/verification/domain/blockchain_verification.dart';
-import '../features/issuance/domain/anchoring_repository.dart';
 
 class CertiChainApp extends StatefulWidget {
   const CertiChainApp({
@@ -194,22 +194,15 @@ class _CertiChainAppState extends State<CertiChainApp> {
     );
   }
 
-  Widget _unavailable(String message, {VoidCallback? retry}) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message),
-            if (retry != null)
-              TextButton(onPressed: retry, child: const Text('Reintentar')),
-            TextButton(
-              onPressed: _router.showVerification,
-              child: const Text('Verificar certificado'),
-            ),
-          ],
-        ),
+  Widget _unavailable(String message, {VoidCallback? retry}) => StartupPanel(
+    message: message,
+    actions: [
+      if (retry != null)
+        TextButton(onPressed: retry, child: const Text('Reintentar')),
+      TextButton(
+        onPressed: _router.showVerification,
+        child: const Text('Verificar certificado'),
       ),
-    ),
+    ],
   );
 }

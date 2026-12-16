@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/feedback.dart';
 import '../domain/blockchain_verification.dart';
 import '../domain/hash_comparison.dart';
 import 'opening_check_controller.dart';
@@ -59,13 +61,13 @@ class _OpeningCheckPanelState extends State<OpeningCheckPanel> {
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Validez de la apertura',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
+        const Divider(),
+        const SectionHeading('Validez de la apertura', icon: Icons.key_rounded),
         const Text(
           'El PDF y la apertura permanecen en tu dispositivo. Se recalculan SHA-256 y el compromiso localmente. La evidencia EVM procede del backend RPC o del receipt persistido declarado. Una coincidencia no acredita identidad ni cambia revocación o caducidad.',
+          style: AppTypography.caption,
         ),
+        const SizedBox(height: 16),
         TextField(
           controller: _json,
           maxLength: 2048,
@@ -90,6 +92,7 @@ class _OpeningCheckPanelState extends State<OpeningCheckPanel> {
         ),
         AppButton(
           label: 'Seleccionar PDF y comprobar apertura',
+          icon: Icons.file_open_outlined,
           isLoading: _controller.busy,
           onPressed: _controller.busy
               ? null
@@ -108,15 +111,14 @@ class _OpeningCheckPanelState extends State<OpeningCheckPanel> {
             child: const Text('Cancelar comprobación'),
           ),
         if (_controller.pdfFailure case final failure?)
-          Text(switch (failure) {
+          Notice(switch (failure) {
             LocalPdfFailure.empty => 'El PDF está vacío.',
             LocalPdfFailure.tooLarge => 'El PDF supera 8 MiB.',
             LocalPdfFailure.unreadable => 'No se pudo leer el PDF.',
-          }),
+          }, tone: NoticeTone.error),
         if (_controller.result case final r?)
-          Semantics(
-            liveRegion: true,
-            child: Text(switch (r.validity) {
+          Notice(
+            switch (r.validity) {
               OpeningValidity.match =>
                 'Apertura válida: el PDF corresponde al compromiso comprobado.',
               OpeningValidity.pdfMismatch =>
@@ -124,7 +126,13 @@ class _OpeningCheckPanelState extends State<OpeningCheckPanel> {
               OpeningValidity.invalidOpening =>
                 'Apertura inválida o de otro certificado/contrato.',
               OpeningValidity.evidenceUnavailable => 'La copia coincide con la apertura, pero la evidencia actual no es comprobable.',
-            }),
+            },
+            tone: switch (r.validity) {
+              OpeningValidity.match => NoticeTone.success,
+              OpeningValidity.evidenceUnavailable => NoticeTone.warning,
+              OpeningValidity.pdfMismatch ||
+              OpeningValidity.invalidOpening => NoticeTone.error,
+            },
           ),
         if (_controller.result?.evidenceCheckedAt case final date?)
           Text(

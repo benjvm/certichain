@@ -68,6 +68,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   fonts:
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf

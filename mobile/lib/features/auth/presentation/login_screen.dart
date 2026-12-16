@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/router/app_router.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../../app/router/app_router.dart';
-import 'auth_form_validators.dart';
+import '../../../core/widgets/feedback.dart';
 import '../domain/auth_repository.dart';
+import 'auth_form_validators.dart';
 import 'auth_messages.dart';
 import 'widgets/auth_brand.dart';
 
@@ -68,13 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () => FocusScope.of(context).unfocus(),
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenHorizontal,
-                  vertical: AppSpacing.section,
-                ),
+              child: AuthLayout(
                 child: AutofillGroup(
                   onDisposeAction: AutofillContextAction.cancel,
                   child: Form(
@@ -86,24 +80,29 @@ class _LoginScreenState extends State<LoginScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const AuthBrand(),
-                        const SizedBox(height: AppSpacing.xlarge),
-                        const Text(
-                          'Iniciar sesión',
-                          style: AppTypography.h1,
-                          textAlign: TextAlign.center,
+                        const SizedBox(height: AppSpacing.large),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Iniciar sesión',
+                            style: AppTypography.h1,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'Tus logros, verificados en blockchain',
-                          style: AppTypography.body.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                          textAlign: TextAlign.center,
+                        const Text(
+                          'Accede a tus certificados digitales.',
+                          style: AppTypography.caption,
                         ),
                         const SizedBox(height: AppSpacing.section),
                         TextFormField(
                           controller: _emailController,
-                          decoration: const InputDecoration(labelText: 'Email'),
+                          decoration: const InputDecoration(
+                            labelText: 'Email',
+                            prefixIcon: Icon(
+                              Icons.alternate_email_rounded,
+                              size: 20,
+                            ),
+                          ),
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [
                             AutofillHints.username,
@@ -122,6 +121,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           focusNode: _passwordFocus,
                           decoration: InputDecoration(
                             labelText: 'Contraseña',
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 20,
+                            ),
                             suffixIcon: IconButton(
                               tooltip: _obscurePassword
                                   ? 'Mostrar contraseña'
@@ -157,20 +160,31 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: AppSpacing.xxl),
                         if (_error case final error?)
-                          Semantics(liveRegion: true, child: Text(error)),
+                          Notice(error, tone: NoticeTone.error),
                         AppButton(
                           label: 'Iniciar sesión',
+                          icon: Icons.arrow_forward_rounded,
                           isLoading: _loading,
                           onPressed: _handleLogin,
                         ),
                         const SizedBox(height: AppSpacing.xxl),
-                        Center(
-                          child: TextButton(
-                            onPressed: () =>
-                                Navigator.of(context)
-                                    .pushNamed(AppRouter.registerRoute),
-                            child: const Text('Crear cuenta'),
-                          ),
+                        const Divider(),
+                        const SizedBox(height: AppSpacing.md),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              '¿Es tu primera vez?',
+                              style: AppTypography.caption,
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.of(context)
+                                      .pushNamed(AppRouter.registerRoute),
+                              child: const Text('Crear cuenta'),
+                            ),
+                          ],
                         ),
                       ],
                     ),

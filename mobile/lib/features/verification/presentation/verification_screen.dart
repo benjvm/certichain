@@ -1,24 +1,28 @@
-import 'public_revocation_panel.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_icons.dart';
+import '../../../app/theme/app_motion.dart';
+import '../../../app/theme/app_radius.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/certichain_logo.dart';
+import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/read_state.dart';
-import '../domain/verification_repository.dart';
-import 'verification_controller.dart';
-import 'qr_scanner_panel.dart';
-import 'public_query_cooldown.dart';
+import '../domain/blockchain_verification.dart';
 import '../domain/hash_comparison.dart';
 import '../domain/verification_link.dart';
-import '../domain/blockchain_verification.dart';
+import '../domain/verification_repository.dart';
 import 'blockchain_evidence_panel.dart';
 import 'opening_check_panel.dart';
+import 'public_query_cooldown.dart';
+import 'public_revocation_panel.dart';
+import 'qr_scanner_panel.dart';
+import 'verification_controller.dart';
 
 class VerificationScreen extends StatefulWidget {
   const VerificationScreen({
@@ -158,36 +162,66 @@ class _VerificationScreenState extends State<VerificationScreen> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.contentWidth),
+            constraints: const BoxConstraints(maxWidth: 580),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Consulta el registro de CertiChain. Esta comprobación no compara una copia del PDF ni acredita la identidad de quien lo presenta.',
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
                   if (widget.scannerFactory != null &&
                       widget.verificationLink != null)
-                    if (_scanning)
-                      QrScannerPanel(
-                        link: widget.verificationLink!,
-                        createSession: widget.scannerFactory!,
-                        onClose: () => setState(() => _scanning = false),
-                        onCode: (code) {
-                          setState(() => _scanning = false);
-                          _text.text = code;
-                          _controller.changeCode(code);
-                          _submit();
-                        },
-                      )
-                    else
-                      AppButton(
-                        label: 'Escanear QR',
-                        style: AppButtonStyle.outline,
-                        onPressed: () => setState(() => _scanning = true),
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_scanning)
+                          QrScannerPanel(
+                            link: widget.verificationLink!,
+                            createSession: widget.scannerFactory!,
+                            onClose: () => setState(() => _scanning = false),
+                            onCode: (code) {
+                              setState(() => _scanning = false);
+                              _text.text = code;
+                              _controller.changeCode(code);
+                              _submit();
+                            },
+                          )
+                        else if (_controller.result == null &&
+                            !_controller.loading)
+                          _ScanEntry(
+                            onPressed: () => setState(() => _scanning = true),
+                          )
+                        else
+                          AppButton(
+                            label: 'Escanear QR',
+                            icon: AppIcons.scan,
+                            style: AppButtonStyle.outline,
+                            onPressed: () => setState(() => _scanning = true),
+                          ),
+                        const SizedBox(height: AppSpacing.xl),
+                        if (_controller.result == null &&
+                            !_controller.loading) ...[
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Expanded(child: Divider()),
+                              Flexible(
+                                flex: 5,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 8),
+                                  child: Text(
+                                    'o introduce el código',
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.caption,
+                                  ),
+                                ),
+                              ),
+                              Expanded(child: Divider()),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                        ],
+                      ],
+                    ),
                   TextField(
                     controller: _text,
                     focusNode: _focus,
@@ -212,27 +246,30 @@ class _VerificationScreenState extends State<VerificationScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   AppButton(
                     label: 'Verificar',
+                    icon: Icons.search_rounded,
                     isLoading: _controller.loading,
                     onPressed: _controller.canSubmit ? _submit : null,
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  const Text(
+                    'Consulta el registro de CertiChain. Esta comprobación no compara una copia del PDF ni acredita la identidad de quien lo presenta.',
+                    style: AppTypography.caption,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   if (_controller.loading)
                     const ReadLoading(label: 'Consultando el registro'),
                   if (_controller.failure != null &&
                       _controller.failure != VerificationFailure.invalidInput)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(switch (_controller.failure!) {
-                        VerificationFailure.network ||
-                        VerificationFailure.timeout =>
-                          'No pudimos conectar. Reintenta manualmente.',
-                        VerificationFailure.rateLimited =>
-                          'Temporalmente no se admiten más consultas.',
-                        VerificationFailure.unavailable =>
-                          'La comprobación está temporalmente no disponible.',
-                        _ => 'No pudimos interpretar la respuesta. Reintenta más tarde.',
-                      }),
-                    ),
+                    Notice(switch (_controller.failure!) {
+                      VerificationFailure.network ||
+                      VerificationFailure.timeout =>
+                        'No pudimos conectar. Reintenta manualmente.',
+                      VerificationFailure.rateLimited =>
+                        'Temporalmente no se admiten más consultas.',
+                      VerificationFailure.unavailable =>
+                        'La comprobación está temporalmente no disponible.',
+                      _ => 'No pudimos interpretar la respuesta. Reintenta más tarde.',
+                    }, tone: NoticeTone.error),
                   if (_controller.waitSeconds > 0)
                     Semantics(
                       liveRegion: true,
@@ -242,11 +279,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     ),
                   if (_controller.result case final result?) ...[
                     if (_controller.resultIsPrevious)
-                      Semantics(
-                        liveRegion: true,
-                        child: const Text(
-                          'Resultado anterior. La nueva comparación aún no ha confirmado el estado del certificado. La fecha corresponde a la consulta anterior.',
-                        ),
+                      const Notice(
+                        'Resultado anterior. La nueva comparación aún no ha confirmado el estado del certificado. La fecha corresponde a la consulta anterior.',
+                        tone: NoticeTone.warning,
                       ),
                     _Result(
                       result: result,
@@ -261,8 +296,12 @@ class _VerificationScreenState extends State<VerificationScreen> {
                             result.revocation == null,
                       )
                     else if (result.record != null)
-                      const Text(
-                        'Esta versión no incluye progreso ni evidencia de revocación. Su ausencia no demuestra que el certificado no esté revocado.',
+                      const Padding(
+                        padding: EdgeInsets.only(top: AppSpacing.lg),
+                        child: Text(
+                          'Esta versión no incluye progreso ni evidencia de revocación. Su ausencia no demuestra que el certificado no esté revocado.',
+                          style: AppTypography.caption,
+                        ),
                       ),
                     if (result.blockchain ?? _controller.previousBlockchain
                         case final evidence?)
@@ -277,23 +316,36 @@ class _VerificationScreenState extends State<VerificationScreen> {
                                 ComparisonPhase.idle) &&
                         widget.comparisonRepository != null) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      const Text(
+                      const Divider(),
+                      const SectionHeading(
                         'Mi copia · Integridad del PDF',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        icon: Icons.picture_as_pdf_outlined,
                       ),
                       const Text(
                         'El archivo permanece en tu dispositivo. Solo se envían el código y su SHA-256. Volver a guardar un PDF puede cambiar sus bytes y producir una discrepancia. Una coincidencia no cambia el estado del certificado.',
+                        style: AppTypography.caption,
                       ),
+                      const SizedBox(height: AppSpacing.lg),
                       AppButton(
                         label: 'Comparar mi PDF',
+                        icon: Icons.difference_outlined,
                         style: AppButtonStyle.outline,
                         onPressed: _controller.canCompare
                             ? _controller.selectAndCompare
                             : null,
                       ),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(_comparisonMessage()),
+                      Notice(
+                        _comparisonMessage(),
+                        tone: switch (_controller.comparisonPhase) {
+                          ComparisonPhase.error => NoticeTone.error,
+                          ComparisonPhase.done => switch (_controller
+                              .integrity) {
+                            FileIntegrity.match => NoticeTone.success,
+                            FileIntegrity.integrityMismatch => NoticeTone.error,
+                            _ => NoticeTone.warning,
+                          },
+                          _ => NoticeTone.info,
+                        },
                       ),
                       if (_controller.comparisonPhase == ComparisonPhase.done &&
                           result.record != null)
@@ -392,12 +444,12 @@ class _Result extends StatelessWidget {
       VerificationStatus.expired => (
         'Certificado caducado',
         Icons.schedule,
-        AppColors.textSecondary,
+        AppColors.warningText,
       ),
       VerificationStatus.issuerUnavailable => (
         'Emisor sin aprobación vigente',
         Icons.info_outline,
-        AppColors.textSecondary,
+        AppColors.warningText,
       ),
       VerificationStatus.notFound => (
         'No encontramos un registro verificable con este código',
@@ -408,47 +460,92 @@ class _Result extends StatelessWidget {
     final record = result.record;
     return Semantics(
       liveRegion: true,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Reveal(
+        key: ValueKey(result),
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Registro CertiChain',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              ColoredBox(
+                color: color.withValues(alpha: .09),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: color, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Registro CertiChain',
+                              style: AppTypography.label.copyWith(color: color),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              label,
+                              style: AppTypography.sectionTitle.copyWith(
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              Icon(icon, color: color, size: 40),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: color),
-              ),
-              if (record != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  record.title,
-                  style: Theme.of(context).textTheme.titleMedium,
+              if (record != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(record.title, style: AppTypography.credential),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Emisor: ${record.issuer}',
+                        style: AppTypography.bodyMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      Text('Emitido: ${_date(record.issuedAt)}'),
+                      Text(
+                        record.expiresAt == null
+                            ? 'Sin fecha de expiración'
+                            : 'Expira: ${_date(record.expiresAt!)}',
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.md),
+                      const Text(
+                        'Código del certificado',
+                        style: AppTypography.label,
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(record.code),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        '${previous ? 'Consulta anterior' : 'Comprobado'}: ${_date(record.checkedAt)}',
+                      ),
+                      const Text(
+                        'Todas las fechas se muestran en UTC.',
+                        style: AppTypography.caption,
+                      ),
+                      const Text(
+                        'Origen: registro CertiChain.',
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text('Emisor: ${record.issuer}'),
-                Text('Emitido: ${_date(record.issuedAt)}'),
-                Text(
-                  record.expiresAt == null
-                      ? 'Sin fecha de expiración'
-                      : 'Expira: ${_date(record.expiresAt!)}',
-                ),
-                const SizedBox(height: AppSpacing.md),
-                const Text('Código del certificado'),
-                SelectableText(record.code),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  '${previous ? 'Consulta anterior' : 'Comprobado'}: ${_date(record.checkedAt)}',
-                ),
-                const Text('Todas las fechas se muestran en UTC.'),
-                const Text('Origen: registro CertiChain.'),
-              ],
             ],
           ),
         ),
@@ -461,4 +558,56 @@ class _Result extends StatelessWidget {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}:${two(d.second)} UTC';
   }
+}
+
+class _ScanEntry extends StatelessWidget {
+  const _ScanEntry({required this.onPressed});
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: AppColors.brandPrimaryDark,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: CustomPaint(
+        painter: const Engraving(),
+        child: InkWell(
+          onTap: onPressed,
+          highlightColor: Colors.white12,
+          splashColor: Colors.white12,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(AppIcons.scan, color: AppColors.mint, size: 62),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Escanear QR',
+                        style: AppTypography.h3.copyWith(
+                          color: AppColors.surface,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppColors.mint,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

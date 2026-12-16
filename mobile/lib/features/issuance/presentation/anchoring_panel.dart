@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/feedback.dart';
 import '../domain/anchoring_repository.dart';
 import 'anchoring_controller.dart';
 
@@ -74,6 +76,8 @@ class _AnchoringPanelState extends State<AnchoringPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(Icons.hub_outlined),
         title: const Text('Solicitar anclaje'),
         content: const Text(
           'Se anclará el certificado ya publicado. El backend procesa la solicitud mediante un worker externo; puede permanecer pendiente. No se vuelve a emitir ni se envía otro PDF.',
@@ -120,29 +124,38 @@ class _AnchoringPanelState extends State<AnchoringPanel> {
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Anclaje institucional',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
+        const Divider(),
+        const SectionHeading('Anclaje institucional', icon: Icons.hub_outlined),
         if (_controller.receipt?.operation case final op?) ...[
           SelectableText('Operación: ${op.id}'),
-          Text(switch (op.status) {
-            AnchorStatus.requested => 'Solicitud pendiente del worker.',
-            AnchorStatus.prepared => 'Transacción preparada por el backend.',
-            AnchorStatus.submitted =>
-              'Transacción enviada; inclusión pendiente.',
-            AnchorStatus.included => 'Incluida; confirmación pendiente.',
-            AnchorStatus.confirmed => 'Confirmación persistida. Consulta la evidencia pública para contrastarla.',
-            AnchorStatus.reorged =>
-              'Reorganización detectada; evidencia anterior invalidada.',
-            AnchorStatus.blocked =>
-              'Anclaje bloqueado. Requiere reautorización o revisión.',
-            AnchorStatus.failed =>
-              'Anclaje fallido. Requiere reautorización explícita.',
-            AnchorStatus.divergence =>
-              'Discrepancia; requiere revisión del operador.',
-          }),
+          Notice(
+            switch (op.status) {
+              AnchorStatus.requested => 'Solicitud pendiente del worker.',
+              AnchorStatus.prepared => 'Transacción preparada por el backend.',
+              AnchorStatus.submitted =>
+                'Transacción enviada; inclusión pendiente.',
+              AnchorStatus.included => 'Incluida; confirmación pendiente.',
+              AnchorStatus.confirmed => 'Confirmación persistida. Consulta la evidencia pública para contrastarla.',
+              AnchorStatus.reorged =>
+                'Reorganización detectada; evidencia anterior invalidada.',
+              AnchorStatus.blocked =>
+                'Anclaje bloqueado. Requiere reautorización o revisión.',
+              AnchorStatus.failed =>
+                'Anclaje fallido. Requiere reautorización explícita.',
+              AnchorStatus.divergence =>
+                'Discrepancia; requiere revisión del operador.',
+            },
+            tone: switch (op.status) {
+              AnchorStatus.reorged ||
+              AnchorStatus.blocked ||
+              AnchorStatus.divergence ||
+              AnchorStatus.failed => NoticeTone.error,
+              AnchorStatus.confirmed => NoticeTone.success,
+              _ => NoticeTone.info,
+            },
+          ),
           AppButton(
+            icon: Icons.refresh_rounded,
             label: 'Actualizar estado',
             isLoading: _controller.busy,
             onPressed: _controller.canAct
@@ -165,6 +178,7 @@ class _AnchoringPanelState extends State<AnchoringPanel> {
             ),
         ] else
           AppButton(
+            icon: Icons.hub_outlined,
             label: _controller.receipt == null
                 ? 'Solicitar anclaje'
                 : 'Recuperar misma solicitud',
@@ -177,35 +191,35 @@ class _AnchoringPanelState extends State<AnchoringPanel> {
         if (!_controller.ready && _controller.error == null)
           const Text('Cargando recibo de esta cuenta e institución…'),
         if (_controller.error case final error?)
-          Semantics(
-            liveRegion: true,
-            child: Text(switch (error.code) {
-              'unauthenticated' => 'Tu sesión ha caducado.',
-              'stale_session' =>
-                'La sesión ha cambiado. Actualiza antes de continuar.',
-              'authorization_denied' =>
-                'No tienes autorización actual en la emisora.',
-              'publication_unavailable' =>
-                'No hay una publicación elegible para anclar.',
-              'idempotency_conflict' =>
-                'La clave corresponde a otra solicitud. Requiere revisión.',
-              'busy' =>
-                'La operación está ocupada. Actualiza manualmente más tarde.',
-              'rate_limited' => 'Espera antes de volver a consultar.',
-              'receipt_failure' => 'No se pudo conservar el recibo; la solicitud no se enviará sin él.',
-              'network' || 'timeout' =>
-                'Respuesta no recibida. Recupera la misma solicitud y clave.',
-              'temporary_failure' => 'Servicio no disponible. Recupera la misma solicitud más tarde.',
-              _ => 'No se pudo completar la solicitud.',
-            }),
-          ),
+          Notice(switch (error.code) {
+            'unauthenticated' => 'Tu sesión ha caducado.',
+            'stale_session' =>
+              'La sesión ha cambiado. Actualiza antes de continuar.',
+            'authorization_denied' =>
+              'No tienes autorización actual en la emisora.',
+            'publication_unavailable' =>
+              'No hay una publicación elegible para anclar.',
+            'idempotency_conflict' =>
+              'La clave corresponde a otra solicitud. Requiere revisión.',
+            'busy' =>
+              'La operación está ocupada. Actualiza manualmente más tarde.',
+            'rate_limited' => 'Espera antes de volver a consultar.',
+            'receipt_failure' => 'No se pudo conservar el recibo; la solicitud no se enviará sin él.',
+            'network' || 'timeout' =>
+              'Respuesta no recibida. Recupera la misma solicitud y clave.',
+            'temporary_failure' =>
+              'Servicio no disponible. Recupera la misma solicitud más tarde.',
+            _ => 'No se pudo completar la solicitud.',
+          }, tone: NoticeTone.error),
         if (!_controller.ready && _controller.error != null)
           TextButton(
             onPressed: _controller.load,
             child: const Text('Releer recibo'),
           ),
+        const SizedBox(height: 12),
         const Text(
           'Actualizar es una acción manual. Sin worker activo, la solicitud permanece pendiente.',
+          style: AppTypography.caption,
         ),
         if (!widget.canRequest)
           const Text(

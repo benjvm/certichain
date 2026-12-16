@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
-import 'auth_form_validators.dart';
+import '../../../core/widgets/feedback.dart';
 import '../domain/auth_repository.dart';
+import 'auth_form_validators.dart';
 import 'registration_credentials.dart';
 import 'widgets/auth_brand.dart';
 import 'widgets/registration_role_selector.dart';
@@ -57,12 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusScope.of(context).unfocus(),
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenHorizontal,
-            vertical: AppSpacing.section,
-          ),
+        child: AuthLayout(
           child: AutofillGroup(
             onDisposeAction: AutofillContextAction.cancel,
             child: Form(
@@ -74,16 +69,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const AuthBrand(),
-                  const SizedBox(height: AppSpacing.xlarge),
-                  const Text('Crear cuenta', style: AppTypography.h1),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Únete a CertiChain',
-                    style: AppTypography.body.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  Semantics(
+                    header: true,
+                    child: Text('Crear cuenta', style: AppTypography.h1),
                   ),
-                  const SizedBox(height: AppSpacing.section),
+                  const SizedBox(height: AppSpacing.lg),
+                  const StepProgress(
+                    labels: ['1 · Datos', '2 · Contraseña'],
+                    current: 0,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
                   RegistrationRoleSelector(
                     value: _accountType,
                     onChanged: (value) => setState(() => _accountType = value),
@@ -93,6 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _nameController,
                     decoration: const InputDecoration(
                       labelText: 'Nombre completo',
+                      prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
                       hintText: 'Ej. Juan Pérez',
                     ),
                     keyboardType: TextInputType.name,
@@ -110,6 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     focusNode: _emailFocus,
                     decoration: const InputDecoration(
                       labelText: 'Correo electrónico',
+                      prefixIcon: Icon(Icons.alternate_email_rounded, size: 20),
                       hintText: 'usuario@ejemplo.com',
                     ),
                     keyboardType: TextInputType.emailAddress,
@@ -120,8 +118,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     validator: AuthFormValidators.email,
                     onFieldSubmitted: (_) => _handleRegister(),
                   ),
-                  const SizedBox(height: AppSpacing.section),
-                  AppButton(label: 'Continuar', onPressed: _handleRegister),
+                  const SizedBox(height: AppSpacing.xxl),
+                  AppButton(
+                    label: 'Continuar',
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: _handleRegister,
+                  ),
                 ],
               ),
             ),

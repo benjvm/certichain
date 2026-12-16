@@ -10,8 +10,8 @@ import 'package:mobile/app/app.dart';
 import 'package:mobile/core/widgets/app_button.dart';
 import 'package:mobile/features/auth/domain/auth_repository.dart';
 import 'package:mobile/features/certificates/domain/certificate_repository.dart';
-import 'package:mobile/features/certificates/presentation/certificate_detail_screen.dart';
 import 'package:mobile/features/certificates/presentation/certificate_card.dart';
+import 'package:mobile/features/certificates/presentation/certificate_detail_screen.dart';
 import 'package:mobile/features/profile/domain/profile_repository.dart';
 
 import 'fake_auth_repository.dart';
@@ -44,6 +44,9 @@ void main() {
       inter.addFont(rootBundle.load('assets/fonts/Inter-$weight.ttf'));
     }
     await inter.load();
+    await (FontLoader(
+      'Lora',
+    )..addFont(rootBundle.load('assets/fonts/Lora.ttf'))).load();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();

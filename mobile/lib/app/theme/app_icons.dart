@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Figma uses text glyphs as icons; Material outlined is the bundled alternative.
 abstract final class AppIcons {
   static const home = Icons.home_outlined;
-  static const certificate = Icons.workspace_premium_outlined;
+  static const certificate = Icons.account_balance_wallet_outlined;
+  static const issuer = Icons.account_balance_outlined;
+  static const award = Icons.workspace_premium_outlined;
+  static const copy = Icons.copy_rounded;
+  static const private = Icons.lock_outline_rounded;
   static const profile = Icons.person_outline_rounded;
-  static const back = Icons.chevron_left_rounded;
+  static const back = Icons.arrow_back_rounded;
   static const forward = Icons.chevron_right_rounded;
   static const refresh = Icons.refresh_rounded;
   static const add = Icons.add_circle_outline_rounded;

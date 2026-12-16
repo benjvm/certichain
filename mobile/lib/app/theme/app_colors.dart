@@ -1,29 +1,26 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const brandPrimary = Color(0xFF4F5FFF);
-  static const brandPrimaryDark = Color(0xFF3947E8);
-  static const brandPrimaryLight = Color(0xFFEEF0FF);
-  static const brandSecondary = Color(0xFF7657FF);
-  static const success = Color(0xFF16B364);
-  static const successLight = Color(0xFFECFDF3);
-  static const error = Color(0xFFF04438);
-  static const errorLight = Color(0xFFFEF3F2);
-  static const warning = Color(0xFFF79009);
-  static const info = Color(0xFF2E90FA);
-  static const background = Color(0xFFF8F9FC);
+  static const ink = Color(0xFF102E2A);
+  static const brandPrimary = Color(0xFF07594B);
+  static const brandPrimaryDark = Color(0xFF063D36);
+  static const brandPrimaryLight = Color(0xFFE0F2E9);
+  static const mint = Color(0xFFBAF2D5);
+  static const foil = Color(0xFFEFD599);
   static const surface = Color(0xFFFFFFFF);
-  static const border = Color(0xFFE4E7EC);
-  static const textPrimary = Color(0xFF101828);
-  static const inkBlue = Color(0xFF0E1950);
-  // Accessible text on the pale status surfaces; retain Figma hues for icons.
-  static const successText = Color(0xFF067647);
-  static const errorText = Color(0xFFB42318);
-  static const textSecondary = Color(0xFF667085);
-  static const textTertiary = Color(0xFF98A2B3);
-  static const disabled = Color(0xFFD0D5DD);
+  static const background = Color(0xFFF8F9F5);
+  static const border = Color(0xFFD8E1DB);
+  static const fieldBorder = Color(0xFF81938A);
+  static const textPrimary = Color(0xFF122721);
+  static const textSecondary = Color(0xFF526660);
+  static const muted = Color(0xFFEBEFEB);
+  static const successText = Color(0xFF056040);
+  static const successLight = Color(0xFFDAF7E5);
+  static const errorText = Color(0xFFAA2938);
+  static const errorLight = Color(0xFFFFEBE8);
+  static const warningText = Color(0xFF81460A);
+  static const warningLight = Color(0xFFFFF1D4);
+  static const institutionAccent = Color(0xFF344D75);
+  static const institutionLight = Color(0xFFE8EFFB);
   static const studentAccent = brandPrimary;
-  static const institutionAccent = brandSecondary;
-  static const institutionLight = Color(0xFFF3F0FF);
-  static const verifierAccent = success;
 }

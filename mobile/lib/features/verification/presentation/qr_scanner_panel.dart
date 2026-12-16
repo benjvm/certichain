@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_radius.dart';
+import '../../../app/theme/app_typography.dart';
 import '../domain/qr_camera.dart';
 import '../domain/verification_link.dart';
 import 'qr_scan_controller.dart';
@@ -74,9 +76,15 @@ class _QrScannerPanelState extends State<QrScannerPanel>
           children: [
             const Text(
               'Los fotogramas se procesan en este dispositivo y no se guardan.',
+              style: AppTypography.caption,
             ),
+            const SizedBox(height: 12),
             if (_controller.code == null)
-              SizedBox(height: 240, child: _session.preview),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: SizedBox(height: 240, child: _session.preview),
+              ),
+            const SizedBox(height: 12),
             Semantics(
               liveRegion: true,
               child: Text(switch (_controller.phase) {
@@ -101,7 +109,8 @@ class _QrScannerPanelState extends State<QrScannerPanel>
                 'QR desconocido. Usa un enlace de CertiChain o un código UUID.',
               ),
             if (_controller.code case final code?) ...[
-              SelectableText(code),
+              SelectableText(code, style: AppTypography.cardTitle),
+              const SizedBox(height: 12),
               FilledButton(
                 onPressed: _confirmed
                     ? null
